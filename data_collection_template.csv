@@ -1,0 +1,6 @@
+asset_id,asset_type,location_code,size_sqft,age_years,condition_rating,market_index,comparable_sales_avg,final_valuation
+A001,Real Estate,Nairobi_Westlands,2500,5,8,1.2,15000000,14500000
+A002,Vehicle,Nairobi_CBD,0,3,7,0.9,2500000,2200000
+A003,Machinery,Mombasa_Industrial,0,8,6,1.1,5000000,4800000
+A004,Real Estate,Kisumu_Town,1800,12,6,0.8,8000000,7500000
+A005,Vehicle,Nakuru_Town,0,1,9,1.0,3200000,3100000
