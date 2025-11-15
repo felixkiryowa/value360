@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Asset Valuation</title>
+    <link rel="stylesheet" href="static/css/style.css">
+    <style>
+        .admin-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .admin-btn {
+            padding: 12px 24px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .train-btn { background: #28a745; color: white; }
+        .status-btn { background: #17a2b8; color: white; }
+        .train-btn:hover { background: #218838; }
+        .status-btn:hover { background: #138496; }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .status-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e1e5e9;
+        }
+        .status-trained { border-color: #28a745; background: #d4edda; }
+        .status-untrained { border-color: #dc3545; background: #f8d7da; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation Bar -->
+        <nav class="top-nav">
+            <div class="nav-brand">
+                <span class="nav-logo">🔧</span>
+                <span class="nav-title">Admin Panel</span>
+            </div>
+            <div class="nav-menu">
+                <span class="user-info">Admin: <span id="user-email"></span></span>
+                <button class="nav-btn" onclick="window.location.href='templates/index.html'">Valuation</button>
+                <button class="nav-btn logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </nav>
+        
+        <header>
+            <h1>🔧 Admin Panel</h1>
+            <p>Manage Asset Valuation Models</p>
+        </header>
+
+        <div class="admin-panel">
+            <h2>Model Management</h2>
+            
+            <div class="admin-actions">
+                <button class="admin-btn train-btn" onclick="trainAllModels()">
+                    🚀 Train All Models
+                </button>
+                <button class="admin-btn status-btn" onclick="checkModelStatus()">
+                    📊 Check Status
+                </button>
+            </div>
+
+            <div id="model-status" class="status-grid" style="display: none;">
+                <!-- Status cards will be populated by JavaScript -->
+            </div>
+
+            <div id="training-log" style="display: none;">
+                <h3>Training Log</h3>
+                <div id="log-content" style="background: #f8f9fa; padding: 15px; border-radius: 8px; font-family: monospace; white-space: pre-wrap; max-height: 300px; overflow-y: auto;"></div>
+            </div>
+        </div>
+
+        <div class="admin-panel">
+            <h2>Data Upload</h2>
+            <p>Upload new training data for model updates</p>
+            
+            <div class="form-group">
+                <label>Asset Type</label>
+                <select id="upload-asset-type">
+                    <option value="buildings">Buildings</option>
+                    <option value="cars">Cars</option>
+                    <option value="land">Land</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>CSV File</label>
+                <input type="file" id="data-file" accept=".csv">
+            </div>
+            
+            <button class="admin-btn train-btn" onclick="uploadData()">
+                📤 Upload & Update Model
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const apiBase = 'http://localhost:5000/api';
+
+        async function trainAllModels() {
+            const logDiv = document.getElementById('training-log');
+            const logContent = document.getElementById('log-content');
+            
+            logDiv.style.display = 'block';
+            logContent.textContent = 'Starting model training...\n';
+            
+            try {
+                const response = await fetch(`${apiBase}/train`, {
+                    method: 'POST'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    logContent.textContent += 'SUCCESS: All models trained successfully!\n';
+                    setTimeout(checkModelStatus, 1000);
+                } else {
+                    logContent.textContent += `ERROR: ${data.error}\n`;
+                }
+            } catch (error) {
+                logContent.textContent += `ERROR: ${error.message}\n`;
+            }
+        }
+
+        async function checkModelStatus() {
+            try {
+                const response = await fetch(`${apiBase}/status`);
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('model-status');
+                statusDiv.innerHTML = '';
+                
+                data.available_assets.forEach(asset => {
+                    const isTrained = data.trained_assets.includes(asset);
+                    const card = document.createElement('div');
+                    card.className = `status-card ${isTrained ? 'status-trained' : 'status-untrained'}`;
+                    card.innerHTML = `
+                        <h4>${asset.charAt(0).toUpperCase() + asset.slice(1)}</h4>
+                        <p>${isTrained ? '✅ Trained' : '❌ Not Trained'}</p>
+                    `;
+                    statusDiv.appendChild(card);
+                });
+                
+                statusDiv.style.display = 'grid';
+            } catch (error) {
+                alert('Error checking status: ' + error.message);
+            }
+        }
+
+        function uploadData() {
+            const assetType = document.getElementById('upload-asset-type').value;
+            const fileInput = document.getElementById('data-file');
+            
+            if (!fileInput.files[0]) {
+                alert('Please select a CSV file');
+                return;
+            }
+            
+            // In a real implementation, you would upload the file to the server
+            // and trigger model retraining with the new data
+            alert(`File upload for ${assetType} would be implemented here`);
+        }
+
+        // Check authentication
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.href = 'login.html';
+        }
+        
+        // Display user email
+        document.getElementById('user-email').textContent = localStorage.getItem('userEmail') || 'Admin';
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('userEmail');
+            localStorage.removeItem('isAdmin');
+            window.location.href = 'login.html';
+        }
+        
+        // Check status on page load
+        document.addEventListener('DOMContentLoaded', checkModelStatus);
+    </script>
+</body>
+</html>
